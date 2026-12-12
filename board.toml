@@ -218,9 +218,12 @@ kernel_args = ["-v", "serial=3", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_
     # r101 (2026-12-11, GPU/Metal round, build/r101-gpu-gap/sheng-vs-houji.md): sheng board.toml:61's GPU group without
     # its display members (fb-gpu, fb-bgra, dpu-scanout need the SM8550 DPU; houji keeps the GOP CPU present) and without
     # gpu-dcvs: first qualification requests index1 (231 MHz; not a hardware frequency readback).
-    # Stop after CP fence + scratch readback; no second ring, secure transition, services or Metal publication.
+    # 2026-12-12 display-acceleration round (user-approved sheng full set): gpu-metal=1 publishes the accelerator
+    # (MetalPluginName NativeAdrenoMetal, GpuPowerProbe.cpp publishMetal) and gpu-addon=1 stages the AdrenoMetal plugin
+    # addon (gpu_addon=true below; without it build-boot-runtime.py:364 starts NGPUADD2 empty and the plugin never
+    # reaches the payload). gpu-fence-stop=1 stays for the post-fence stop gate; preempt/DCVS/selftest/zap stay off.
     # Temperature read-back (r98b thermal=1 thermal-ms=1000) travels with the same CI patch stack as before.
-  "gpu-power=9", "gpu-perf=1", "gpu-metal=0", "gpu-addon=0",
+  "gpu-power=9", "gpu-perf=1", "gpu-metal=1", "gpu-addon=1",
   "gpu-preempt=0", "gpu-fence-stop=1", "gpu-dcvs=0", "gpu-selftest=0", "gpu-zap=0",
     # r98 (2026-12-09) CPU/GPU temperature read-back (package/ThermalProbe.cpp, injected with the r98b patch stack): read-only
     # TSENS sampling once a second; carried here because the GPU group above took over the r98b hunk's context line.
@@ -236,8 +239,10 @@ build = "24A446"
 # these IPSW members, as on aston (board.toml [payload.runtime]); the Data seed itself is provided
 # by scripts/make-houji-data-seed.py through the workflow pre_build (--data-ramdisk).
 trust_components = ["StaticTrustCache", "Cryptex1,SystemTrustCache", "Cryptex1,AppTrustCache"]
-# First-power qualification: omit GPU plugin entries; AppSync still uses the addon container.
-gpu_addon = false
+# 2026-12-12 display-acceleration round (user-approved sheng full set): the GPU addon carries the iOS 27 NativeAdrenoMetal
+# plugin (build-boot-runtime.py build_plugin, adreno-metal-plugin27), as sheng's default; AppSync is layered onto the same
+# gpuaddon.bin. gpu_addon=false left NGPUADD2 empty (fence-only round) and the plugin never reached the payload.
+gpu_addon = true
 # r76 (2026-11-28, backlight B): official AppSync adapter (scripts/appsync/build.py, pinned to the 24A446 originals of installd,
 # backboardd, MobileInstallationHelperService and SpringBoard; as sheng board.toml:82). It rides on an addon file; with
 # gpu_addon=false the fork's build-boot-runtime.py starts it from an empty NGPUADD2 base (P18, build_boot_shims precedent).
@@ -246,8 +251,9 @@ gpu_addon = false
 appsync = true
 
 # r101 (2026-12-11): copied verbatim from sheng board.toml:84-86 (iconservicesagent environment on the Metal build).
+# 2026-12-12: values moved back to sheng's originals (both "0") for the Metal round.
 [payload.runtime.launchd_job_environment."com.apple.iconservices.iconservicesagent"]
-FORCE_SOFTWARE_RENDERER = "1"
+FORCE_SOFTWARE_RENDERER = "0"
 CI_ENABLE_METAL_GPU = "0"
 
 [payload.adt]
