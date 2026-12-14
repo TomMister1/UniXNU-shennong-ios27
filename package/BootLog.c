@@ -2009,14 +2009,38 @@ void houji_logfs_tick(unsigned now, const void *msg, unsigned msg_bytes, unsigne
   if (houji_logfs_status != 1 && houji_logfs_status != 2) return;
   if (houji_logfs_commits && rounds % houji_logfs_period) return;
 
-  /* Banner prefix, then the message-buffer tail (the writer's fresh copy, oldest-first linear). */
+  /* Banner prefix, then the message-buffer tail (the writer's fresh copy, oldest-first linear),
+   * then the renderer counters pinned last: the r52 reader prints the record's final pages only,
+   * and the msgbuf tail is squeezed out by the hot rows (thermal/cpufreq/cpu load), so the a17
+   * IOLog-only [metal-ev] row fell out of the 64 KiB record within ~52 s of desktop time
+   * (boot3, 2026-12-14). The counters are cumulative — one current line is enough, and a stack
+   * buffer keeps __DATA untouched (attempt8 budget lesson). */
+  char ev[240];
+  unsigned pin = 0;
+  if (log_gpu_on) {
+    const volatile uint32_t *w = &native_legacy_swapstat ? native_legacy_swapstat : NULL;
+    const volatile uint32_t *e = &native_hid_input_events ? native_hid_input_events : NULL;
+    int n = snprintf(ev, sizeof ev,
+      "[metal-ev] swap validated=%u kicks=%u fence waits=%u copy=%u flips=%u latches=%u retires=%u tl=%u "
+      "| hid started=%u home=%u release=%u | %.95s",
+      w ? w[0] : 0, w ? w[1] : 0, w ? w[6] : 0, w ? w[7] : 0, w ? w[9] : 0, w ? w[10] : 0, w ? w[11] : 0,
+      &native_adreno_tl_count ? native_adreno_tl_count : 0,
+      e ? e[2] : 0, e ? e[4] : 0, e ? e[5] : 0,
+      (&native_adreno_metal_rows && native_adreno_metal_rows[0][0]) ? (const char *)native_adreno_metal_rows[0] : "metal rows none");
+    pin = n > 0 ? (n < (int)sizeof ev ? (unsigned)n + 1 : (unsigned)sizeof ev) : 0;
+  }
   unsigned used = 0;
   used = (unsigned)snprintf((char *)houji_logfs_image + HOUJI_LOG_PAGE, 256,
     "#HJXLOG t=%us tag=%s rounds=%u slots=%u state=%u msg=%u\n", now, tag ? tag : "", rounds, slots, state, msg_bytes);
-  unsigned tail = msg_bytes < HOUJI_LOG_PAYLOAD_CAP - used ? msg_bytes : HOUJI_LOG_PAYLOAD_CAP - used;
+  unsigned room = HOUJI_LOG_PAYLOAD_CAP - used - pin;
+  unsigned tail = msg_bytes < room ? msg_bytes : room;
   memcpy(houji_logfs_image + HOUJI_LOG_PAGE + used,
          (const uint8_t *)msg + (msg_bytes - tail), tail);
   used += tail;
+  if (pin) {
+    memcpy(houji_logfs_image + HOUJI_LOG_PAGE + used, ev, pin);
+    used += pin;
+  }
   uint8_t run_id[16];
   memset(run_id, 0, sizeof run_id);
   for (unsigned i = 0; i < 8; ++i) run_id[i] = (uint8_t)(houji_logfs_boot_id >> (8 * i));
