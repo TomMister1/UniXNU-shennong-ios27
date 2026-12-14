@@ -2094,6 +2094,23 @@ static void writer(void *arg, wait_result_t result) {
     h.msg_bytes = copy_msgbuf(boot_log_buffer);
     if(diag==1)h.msg_bytes=bl_latency_messages((char *)boot_log_buffer,h.msg_bytes);
     ok &= native_ufs_log_write(LogMsgFirst, LogMsgBlocks, boot_log_buffer);
+    // r101 a17 Metal direct-evidence row: the r52 UEFI reader prints only the message buffer (it never
+    // printed the slot text on this phone), so the renderer counters travel through IOLog every 15 rounds
+    // (~30 s), the same reader channel the r99c crash-ips rows use. log-gpu=1 gates it: boots without the
+    // log-group arguments are unchanged. All sources are weak imports; every dereference is guarded.
+    if (log_gpu_on && !(boot_log_rounds % 15)) {
+      const volatile uint32_t *w = &native_legacy_swapstat ? native_legacy_swapstat : NULL;
+      const volatile uint32_t *e = &native_hid_input_events ? native_hid_input_events : NULL;
+      char ev[240];
+      snprintf(ev, sizeof ev,
+        "[metal-ev] swap validated=%u kicks=%u fence waits=%u copy=%u flips=%u latches=%u retires=%u tl=%u "
+        "| hid started=%u home=%u release=%u | %.95s",
+        w ? w[0] : 0, w ? w[1] : 0, w ? w[6] : 0, w ? w[7] : 0, w ? w[9] : 0, w ? w[10] : 0, w ? w[11] : 0,
+        &native_adreno_tl_count ? native_adreno_tl_count : 0,
+        e ? e[2] : 0, e ? e[4] : 0, e ? e[5] : 0,
+        (&native_adreno_metal_rows && native_adreno_metal_rows[0][0]) ? (const char *)native_adreno_metal_rows[0] : "metal rows none");
+      IOLog("%s\n", ev);
+    }
     /* logfs record + optional recovery return; all writes gated by houji-logfs=1 (see HoujiLogFs section). */
     houji_logfs_tick(now, boot_log_buffer, h.msg_bytes, boot_log_rounds + 1, h.slots_written,
                      boot_log_state, &boot_progress_tag ? boot_progress_tag() : "");

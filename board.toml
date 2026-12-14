@@ -126,11 +126,12 @@ kernel_args = ["-v", "serial=3", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_
   # armcpu-spi-ipi/self-ipi = aston's proven SM8550 set (aston/board.toml). ADT already carries
   # /cpus/cpu0..7 reg 0x000..0x700 (work/chkadtcpu.py on r72 payload) — no ADT change needed.
   # dram_size stayed 0x80000000 (2 GiB) in r73; r74 raised it to 8 GiB (doc §十 序 2, 内存轮r74第0步_2026-11-27.md).
-  "armcpu-diagnostics=1",
-  # Storage stage: source UFS root on userdata, UFS diagnostics, boot log in the last 32 MiB of userdata.
+  # (r101 a17: armcpu-diagnostics traded for the log-group tokens below; the r73 IPI bring-up evidence is closed.)
+  # Storage stage: source UFS root on userdata, boot log in the last 32 MiB of userdata (a17: the UFS diagnostics
+  # argument is traded for the log-group tokens below; UFS storage itself is long-verified).
   # logfs record (2026-11-17): writes gated on the prepared XNULOG.BIN allocation (HoujiLogFsCore.h);
   # until logfs is backed up and rebuilt on the phone the open refuses and nothing is written there.
-  "native-source-storage=1", "native-ufs-root=1", "native-ufs-diagnostics=1", "sheng-log=1",
+  "native-source-storage=1", "native-ufs-root=1", "sheng-log=1",
   "houji-logfs=1", "houji-logfs-period=1",
   # P10 plan A (2026-11-23): the persistent Data store window (NativeUfs.cpp:1273; =2 opens writes,
   # =1 is a read-only window proof that an isBig disk must not use). data-reset=1 travels only on the
@@ -179,6 +180,12 @@ kernel_args = ["-v", "serial=3", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_
   # r101 (2026-12-11): the three offline-hid-auto-home* arguments removed; touch input (r71+) replaced the unattended Home
   # presses, and guessing their timing is on the do-not-retry list (handbook §4).
   "offline-hid-input=1", "offline-hid-home=1", "buttons=1",
+    # r101 a17 (2026-12-14, user instruction "上机时开自动解锁"): the r69 auto-home set restored VERBATIM — the one
+    # configuration that device-proved an unattended unlock on this phone (r69 boot3: lock screen → auto-Home hit →
+    # desktop, first press 20 s after the second presented frame, then every 30 s, at most 8 presses ≈ 4 minutes).
+    # r92 (all auto-home off) and r93 (single press, count=1) are the configurations that failed, so this restores
+    # the proven set rather than re-guessing counts or delays (do-not-retry handbook §4).
+  "offline-hid-auto-home=20", "offline-hid-auto-home-count=8", "offline-hid-auto-home-interval=30",
    # r71 (2026-11-26, touch round, kernel driver): offline-touch=1 starts the houji S3910 worker (TouchProbe.cpp:
    # lonzzi's GPIO bit-bang SPI protocol layer verbatim + sheng's shell) from the late probe, AFTER the firmware's
    # PrepareTouchHandoff already powered the chip (r70: preparation=EFI_SUCCESS on screen, votes retained).
@@ -227,7 +234,12 @@ kernel_args = ["-v", "serial=3", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_
   "gpu-preempt=0", "gpu-fence-stop=1", "gpu-dcvs=0", "gpu-selftest=0", "gpu-zap=0",
     # r98 (2026-12-09) CPU/GPU temperature read-back (package/ThermalProbe.cpp, injected with the r98b patch stack): read-only
     # TSENS sampling once a second; carried here because the GPU group above took over the r98b hunk's context line.
-  "thermal=1", "thermal-ms=1000"]
+  "thermal=1", "thermal-ms=1000",
+    # r101 a17 (2026-12-14, Metal direct-evidence round): log-gpu=1 log-display=1 open the BootLog slot sections the a16
+    # build already carries but never emitted ([metal table], [swap stats], swap timeline, vsync, adreno fence rows).
+    # Because the r52 reader prints only the message buffer, BootLog.c's writer additionally IOLogs one [metal-ev] row
+    # every 15 rounds (log-gpu=1 gates it), following the r99c crash-ips reader channel.
+  "log-gpu=1", "log-display=1"]
 
 [payload.runtime]
 tool = "scripts/build-boot-runtime.py"
