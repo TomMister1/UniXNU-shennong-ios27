@@ -228,10 +228,14 @@ kernel_args = ["-v", "serial=3", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_
     # 2026-12-12 display-acceleration round (user-approved sheng full set): gpu-metal=1 publishes the accelerator
     # (MetalPluginName NativeAdrenoMetal, GpuPowerProbe.cpp publishMetal) and gpu-addon=1 stages the AdrenoMetal plugin
     # addon (gpu_addon=true below; without it build-boot-runtime.py:364 starts NGPUADD2 empty and the plugin never
-    # reaches the payload). gpu-fence-stop=1 stays for the post-fence stop gate; preempt/DCVS/selftest/zap stay off.
+    # reaches the payload). preempt/DCVS/selftest/zap stay off.
+    # 2026-12-15 a23 (plan C, user-approved): gpu-fence-stop=1 removed. The a22 read-back proved subs=0/ibs=0 exactly
+    # because both stops fire (GpuPowerProbe.cpp gpuStart:1843 skips the :1849-1863 tail incl. publishMetal :1861,
+    # and gpuOn:2233 suppresses the fallback heartbeat); dropping the gate lets the probe reach publishMetal and
+    # publish Adreno740Accelerator so user-space Metal can submit (subs/ibs counters must leave 0).
     # Temperature read-back (r98b thermal=1 thermal-ms=1000) travels with the same CI patch stack as before.
   "gpu-power=9", "gpu-perf=1", "gpu-metal=1", "gpu-addon=1",
-  "gpu-preempt=0", "gpu-fence-stop=1", "gpu-dcvs=0", "gpu-selftest=0", "gpu-zap=0",
+  "gpu-preempt=0", "gpu-dcvs=0", "gpu-selftest=0", "gpu-zap=0",
     # r98 (2026-12-09) CPU/GPU temperature read-back (package/ThermalProbe.cpp, injected with the r98b patch stack): read-only
     # TSENS sampling once a second; carried here because the GPU group above took over the r98b hunk's context line.
   "thermal=1", "thermal-ms=1000",
