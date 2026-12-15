@@ -233,9 +233,11 @@ kernel_args = ["-v", "serial=3", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_
     # because both stops fire (GpuPowerProbe.cpp gpuStart:1843 skips the :1849-1863 tail incl. publishMetal :1861,
     # and gpuOn:2233 suppresses the fallback heartbeat); dropping the gate lets the probe reach publishMetal and
     # publish Adreno740Accelerator so user-space Metal can submit (subs/ibs counters must leave 0).
+    # 2026-12-15 a24 (plan B+, user-approved): add gpu-ttbr=1 (CPU writes TTBR0 instead of CP_SMMU_TABLE_UPDATE mode 2
+    # and skips checkCpSwitch(), aligning with nian0114 houji precedent where per-process CP table switch has no precedent).
     # Temperature read-back (r98b thermal=1 thermal-ms=1000) travels with the same CI patch stack as before.
   "gpu-power=9", "gpu-perf=1", "gpu-metal=1", "gpu-addon=1",
-  "gpu-preempt=0", "gpu-dcvs=0", "gpu-selftest=0", "gpu-zap=0",
+  "gpu-preempt=0", "gpu-dcvs=0", "gpu-selftest=0", "gpu-zap=0", "gpu-ttbr=1",
     # r98 (2026-12-09) CPU/GPU temperature read-back (package/ThermalProbe.cpp, injected with the r98b patch stack): read-only
     # TSENS sampling once a second; carried here because the GPU group above took over the r98b hunk's context line.
   "thermal=1", "thermal-ms=1000",

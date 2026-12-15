@@ -251,6 +251,7 @@ extern struct sheng_exc_record sheng_exc_ring[4] __attribute__((weak_import));
 extern volatile uint32_t sheng_exc_count __attribute__((weak_import));
 extern volatile uint32_t native_adreno_cp_aperture[4] __attribute__((weak_import));
 extern volatile uint32_t native_adreno_cp_image[22] __attribute__((weak_import));
+extern volatile uint32_t native_gpu_irq_diag[8] __attribute__((weak_import));
 extern bool native_adreno_preempt_stats(uint32_t *out) __attribute__((weak_import));
 extern volatile uint32_t native_gpu_preempt[8] __attribute__((weak_import));
 extern volatile uint32_t native_adreno_switch_count __attribute__((weak_import));
@@ -2015,20 +2016,32 @@ void houji_logfs_tick(unsigned now, const void *msg, unsigned msg_bytes, unsigne
    * IOLog-only [metal-ev] row fell out of the 64 KiB record within ~52 s of desktop time
    * (boot3, 2026-12-14). The counters are cumulative — one current line is enough, and a stack
    * buffer keeps __DATA untouched (attempt8 budget lesson). */
-  char ev[240];
+  char ev[420];
   unsigned pin = 0;
   if (log_gpu_on) {
     const volatile uint32_t *w = &native_legacy_swapstat ? native_legacy_swapstat : NULL;
     const volatile uint32_t *e = &native_hid_input_events ? native_hid_input_events : NULL;
+    const volatile uint32_t *ap = &native_adreno_cp_aperture ? native_adreno_cp_aperture : NULL;
+    const volatile uint32_t *ts = &native_adreno_table_switches ? native_adreno_table_switches : NULL;
+    const volatile uint32_t *rec = &native_adreno_recovery ? native_adreno_recovery : NULL;
+    const volatile uint32_t *rf = &native_adreno_recovery_fault ? native_adreno_recovery_fault : NULL;
+    const volatile uint32_t *iq = &native_gpu_irq_diag ? native_gpu_irq_diag : NULL;
     int n = snprintf(ev, sizeof ev,
       "[metal-ev] swap validated=%u kicks=%u fence waits=%u copy=%u flips=%u latches=%u retires=%u tl=%u "
-      "subs=%u ibs=%u | hid started=%u home=%u release=%u | %.95s",
+      "subs=%u ibs=%u | hid started=%u home=%u release=%u | %.95s\n"
+      "[gpu-ev] mode=%u ap=%x/%x chk=%x tbl=%u/%u/%u fail=%x hangs=%u rst=%u fsr=%x far=%x:%x irq=%u/%x/%x cp=%x/%x/%x/%x",
       w ? w[0] : 0, w ? w[1] : 0, w ? w[6] : 0, w ? w[7] : 0, w ? w[9] : 0, w ? w[10] : 0, w ? w[11] : 0,
       &native_adreno_tl_count ? native_adreno_tl_count : 0,
       &native_adreno_submit_ibs ? native_adreno_submit_ibs[0] : 0,
       &native_adreno_submit_ibs ? native_adreno_submit_ibs[1] : 0,
       e ? e[2] : 0, e ? e[4] : 0, e ? e[5] : 0,
-      (&native_adreno_metal_rows && native_adreno_metal_rows[0][0]) ? (const char *)native_adreno_metal_rows[0] : "metal rows none");
+      (&native_adreno_metal_rows && native_adreno_metal_rows[0][0]) ? (const char *)native_adreno_metal_rows[0] : "metal rows none",
+      ap ? ap[3] : 0, ap ? ap[0] : 0, ap ? ap[1] : 0, ap ? ap[2] : 0,
+      ts ? ts[0] : 0, ts ? ts[1] : 0, ts ? ts[2] : 0, ts ? ts[6] : 0,
+      rec ? rec[0] : 0, rec ? rec[1] : 0,
+      rf ? rf[1] : 0, rf ? rf[3] : 0, rf ? rf[2] : 0,
+      iq ? iq[0] : 0, iq ? iq[1] : 0, iq ? iq[3] : 0,
+      iq ? iq[4] : 0, iq ? iq[5] : 0, iq ? iq[6] : 0, iq ? iq[7] : 0);
     pin = n > 0 ? (n < (int)sizeof ev ? (unsigned)n + 1 : (unsigned)sizeof ev) : 0;
   }
   unsigned used = 0;
@@ -2127,6 +2140,11 @@ static void writer(void *arg, wait_result_t result) {
     if (log_gpu_on && !(boot_log_rounds % 15)) {
       const volatile uint32_t *w = &native_legacy_swapstat ? native_legacy_swapstat : NULL;
       const volatile uint32_t *e = &native_hid_input_events ? native_hid_input_events : NULL;
+      const volatile uint32_t *ap = &native_adreno_cp_aperture ? native_adreno_cp_aperture : NULL;
+      const volatile uint32_t *ts = &native_adreno_table_switches ? native_adreno_table_switches : NULL;
+      const volatile uint32_t *rec = &native_adreno_recovery ? native_adreno_recovery : NULL;
+      const volatile uint32_t *rf = &native_adreno_recovery_fault ? native_adreno_recovery_fault : NULL;
+      const volatile uint32_t *iq = &native_gpu_irq_diag ? native_gpu_irq_diag : NULL;
       char ev[240];
       snprintf(ev, sizeof ev,
         "[metal-ev] swap validated=%u kicks=%u fence waits=%u copy=%u flips=%u latches=%u retires=%u tl=%u "
@@ -2138,6 +2156,13 @@ static void writer(void *arg, wait_result_t result) {
         e ? e[2] : 0, e ? e[4] : 0, e ? e[5] : 0,
         (&native_adreno_metal_rows && native_adreno_metal_rows[0][0]) ? (const char *)native_adreno_metal_rows[0] : "metal rows none");
       IOLog("%s\n", ev);
+      IOLog("[gpu-ev] mode=%u ap=%x/%x chk=%x tbl=%u/%u/%u fail=%x hangs=%u rst=%u fsr=%x far=%x:%x irq=%u/%x/%x cp=%x/%x/%x/%x\n",
+        ap ? ap[3] : 0, ap ? ap[0] : 0, ap ? ap[1] : 0, ap ? ap[2] : 0,
+        ts ? ts[0] : 0, ts ? ts[1] : 0, ts ? ts[2] : 0, ts ? ts[6] : 0,
+        rec ? rec[0] : 0, rec ? rec[1] : 0,
+        rf ? rf[1] : 0, rf ? rf[3] : 0, rf ? rf[2] : 0,
+        iq ? iq[0] : 0, iq ? iq[1] : 0, iq ? iq[3] : 0,
+        iq ? iq[4] : 0, iq ? iq[5] : 0, iq ? iq[6] : 0, iq ? iq[7] : 0);
     }
     /* logfs record + optional recovery return; all writes gated by houji-logfs=1 (see HoujiLogFs section). */
     houji_logfs_tick(now, boot_log_buffer, h.msg_bytes, boot_log_rounds + 1, h.slots_written,

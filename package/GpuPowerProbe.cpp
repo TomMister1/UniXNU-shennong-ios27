@@ -723,6 +723,9 @@ void zapAndSecure() {
 extern "C" {
 // GPU interrupt (row 3): attach status, GICD readback, handled interrupts, OR of the INT_0_STATUS words they cleared
 uint32_t native_gpu_irq[6];
+// a24 (caihong PadA750Graphics.inc pattern): [0] count, [1] seen, [2] last, [3] fatal fault status,
+// [4] CP_INTERRUPT_STATUS, [5] CP_PROTECT_STATUS, [6] CP_HW_FAULT, [7] RBBM_STATUS.
+volatile uint32_t native_gpu_irq_diag[8];
 IOReturn armcpu_spi_attach(uint32_t intid, bool edge, void (*handler)(void *), void *context, uint32_t *readback,
                            uint64_t *router) __attribute__((weak));
 extern volatile uint64_t armcpu_spi_unhandled __attribute__((weak));
@@ -737,10 +740,29 @@ void gpuIrq(void *) {
     // before the EOI. A storm (a line with no source to clear) masks the GPU interrupts instead of hanging the boot CPU; the
     // fence interrupts of a running desktop are not one (the waiters then fall back to their 100 us timeout).
     const uint32_t status = gpuRd(A740_RBBM_INT_0_STATUS);
-    if (status) gpuWr(A740_RBBM_INT_CLEAR_CMD, status);
+    static constexpr uint32_t kFatalGpuIrqMask =
+        (1u << 1) | (1u << 6) | (1u << 7) | (1u << 9) |
+        (1u << 22) | (1u << 23) | (1u << 24) | (1u << 25) | (1u << 28) | (1u << 29);
+    static constexpr uint32_t kCpProtectStatus = 0x00824;
+    if (status & kFatalGpuIrqMask) {
+        // Mask fatal level-asserted sources immediately (caihong PadA750Graphics.inc:203-218) so SPI 332 cannot storm CPU0.
+        native_gpu_irq_diag[3] = status;
+        native_gpu_irq_diag[4] = gpuRd(A740_CP_INTERRUPT_STATUS);
+        native_gpu_irq_diag[5] = gpuRd(kCpProtectStatus);
+        native_gpu_irq_diag[6] = gpuRd(A740_CP_HW_FAULT);
+        native_gpu_irq_diag[7] = gpuRd(A740_RBBM_STATUS);
+        gpuWr(A740_RBBM_INT_0_MASK, 0x33d283c2u & ~kFatalGpuIrqMask);
+    }
+    if (status) {
+        gpuWr(A740_RBBM_INT_CLEAR_CMD, status);
+        gColdDevice.io.barrier(gColdDevice.io.cookie);
+    }
     gIrqLast = status;
     gIrqSeen = gIrqSeen | status;
     gIrqCount = gIrqCount + 1;
+    native_gpu_irq_diag[0] = gIrqCount;
+    native_gpu_irq_diag[1] = gIrqSeen;
+    native_gpu_irq_diag[2] = status;
     gIrqEmpty = status ? 0 : gIrqEmpty + 1;
     if (gIrqEmpty > 100000) gpuWr(A740_RBBM_INT_0_MASK, 0);
     // The CP finished a context switch (RBBM_INT_0_MASK bit 8, CP_SW, as a6xx_irq's a6xx_preempt_irq): the driver gives the ring the
