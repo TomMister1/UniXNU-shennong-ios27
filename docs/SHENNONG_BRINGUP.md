@@ -25,6 +25,28 @@ These are L0/L1 host checks only. Windows is not a supported build host for the
 kernel step; the absence of `compression_tool` is the first environmental
 blocker, not a shennong hardware result.
 
+## First macOS build (2026-12-20, run 50525706913)
+
+The user's authenticated GitHub account was used to push this branch to the
+fork `TomMister1/UniXNU-shennong-ios27` and to trigger the `macOS build`
+workflow in the licensed mirror `TomMister1/UniXNU-shennong-build`. The run
+used `macos-26`, Xcode 26.6, `shennong_ios27_defconfig`, the iPhone17,2
+profile, and `steps=kernel`.
+
+The workflow completed `success` and reports the built candidate
+`kernel.macho` SHA-256
+`0f1b62e528ef210aa2bad8e30ac31ecc3649e11782f2c6e0076780a154305a7c`.
+However the profile passes `--allow-missing`, and `prelink.log` records
+**3 unresolved closure references and 12 stubbed functions** with
+`runtime qualification: pending`. The workflow publishes text logs rather
+than the candidate image. This is therefore an L3 link/prelink milestone,
+not a qualified kernel or a flashable candidate.
+
+The raw run logs and the log artifact were downloaded under
+`work/logs/run-50525706913-*` in the session workspace. A follow-up run with
+additional diagnostic logging is used to print the exact unresolved/stubbed
+owners and targets; details are appended when available.
+
 ## Read-only phone check (2026-12-20, later round)
 
 An authorized ADB device is now visible. The running ColorOS port masks the
