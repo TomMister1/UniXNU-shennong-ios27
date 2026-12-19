@@ -45,7 +45,7 @@ slot `_b`, `ro.boot.flash.locked=0`, `ro.boot.verifiedbootstate=orange`,
 and `metadata`.
 
 `/proc/iomem` and `/sys/firmware/fdt` are permission-denied to the ADB shell,
-so this does not validate the inherited r101 8 GiB window at `0x8c0000000`
+so this does not validate the inherited houji 8 GiB window at `0x8c0000000`
 or any persistent partition change. No phone data or partition was modified.
 
 Further read-only service queries identify the active touchscreen as
@@ -59,12 +59,15 @@ Display service data reports 1440x3200, 521.768 x 521.694 dpi, and modes up to
 
 ## Provenance
 
-The branch starts at `hannana-26/UniXNU-houji-ios27` `r101-a18`,
-`7f8ac7b51a38d9f828a8f271c4724c6e19532692` (2026-12-15). That tree uses the
-iPhone17,2 `ios-27.0.1-24A446` profile and documents houji reaching the iOS
-lock screen/desktop. It is a more useful starting point than repeating the
-shennong fork's blocked four-service iPhone17,1 prelink path. Its DTS itself
-states that it was copied from shennong and then changed for r101.
+This branch starts at `hannana-26/UniXNU-houji-ios27` storage
+`7f433e5a8970d2574690cf55258914679d0a9b35` (2026-12-02), the last pre-GPU
+baseline. Later `r101-a18` adds experimental Adreno/Metal work and requires
+private GPU firmware material, so it is kept on the separate
+`port/shennong-ios27` branch. The storage tree uses the iPhone17,2
+`ios-27.0.1-24A446` profile and documents houji reaching iOS desktop. It is
+a more useful starting point than repeating the shennong fork's blocked
+four-service iPhone17,1 prelink path. Its DTS itself states that it was
+copied from shennong and then changed during houji bring-up.
 
 ## Changes in this draft
 
@@ -82,7 +85,7 @@ been rewritten and cannot be used as shennong acceptance evidence.
 
 ## Unresolved before any candidate can be called shennong
 
-1. Validate the r101 DTS memory window (`0x8c0000000`, 8 GiB) and its relation
+1. Validate the inherited houji DTS memory window (`0x8c0000000`, 8 GiB) and its relation
    to `payload.adt.owned_memory_size = 0x200000000` against shennong firmware
    evidence. The prior shennong fork deliberately used a measured 256 MiB
    window at `0xa8000000`; do not assume the houji r74 window is valid here.
