@@ -150,6 +150,37 @@ GPIO wiring, IRQ, download mode, SPI mode, firmware or timing on this boot.
 Display service data reports 1440x3200, 521.768 x 521.694 dpi, and modes up to
 120 Hz. These are useful driver matching facts, not an iOS touch/display test.
 
+### Read-only fastboot inventory (2026-12-20 07:35, Asia/Shanghai)
+
+With the phone at 99% battery and the user's USB debug authorization, a brief
+bootloader session returned: `product=shennong`, `unlocked=yes`,
+`current-slot=b`, `is-userspace=no`, `max-download-size=805306368`.
+`partition-type:userdata=f2fs`. Reported partition sizes:
+
+| Partition | Fastboot value | Size |
+| --- | --- | ---: |
+| `userdata` | `0xE99F1F9000` | 934.486 GiB |
+| `super` | `0x400000000` | 16 GiB |
+| `metadata` | `0x4000000` | 64 MiB |
+| `persist` | `0x25F9000` | 37.97 MiB |
+| `logfs` | `0x800000` | 8 MiB |
+| `misc` | `0x400000` | 4 MiB |
+
+Only read-only `getvar` queries and a reboot were issued; there was no
+`flash`, `erase`, slot switch, or resize. The old bundled fastboot's `reboot`
+did not leave Bootloader and subsequent fastboot USB queries timed out. The
+official platform-tools 37.0.3 `fastboot reboot` also reported an endpoint
+timeout. The user force-restarted with the power button; Android returned with
+`sys.boot_completed=1`, attestation identity still shennong, slot `_b`, and
+`/data` still mounted with about 606 GiB available. Use the official tools and
+do not run further bootloader experiments without a specific need and a
+physical-restart plan.
+
+The six reported partitions total about 950.6 GiB. Without a complete
+partition/GPT total this does not establish whether any unallocated space is
+available, and it does not justify touching `userdata`. No persistent
+partition change was made.
+
 ## Provenance
 
 This branch starts at `hannana-26/UniXNU-houji-ios27` storage
