@@ -25,6 +25,29 @@ These are L0/L1 host checks only. Windows is not a supported build host for the
 kernel step; the absence of `compression_tool` is the first environmental
 blocker, not a shennong hardware result.
 
+## Read-only phone check (2026-12-20, later round)
+
+An authorized ADB device is now visible. The running ColorOS port masks the
+retail identity as OPPO `PMA110` / `ossi`, but its read-only attestation
+properties identify `ro.product.model_for_attestation=23116PN5BC`,
+`ro.product.device_for_attestation=shennong`,
+`ro.product.manufacturer_for_attestation=Xiaomi`, and the panel is 1440x3200
+at density 640. `ro.product.board=shennong`, `ro.soc.model=SM8650`, and
+`ro.boot.product.hardware.sku=shennong` agree.
+
+Observed without root or writes: Android 17 / ColorOS build
+`PMA110_17.0.1.200(CN01)`, kernel `6.1.138-android14-11-wrion-sa-c17`,
+slot `_b`, `ro.boot.flash.locked=0`, `ro.boot.verifiedbootstate=orange`,
+`ro.boot.dynamic_partitions=true`, boot device `soc/1d84000.ufshc`.
+`/proc/meminfo` reports 15,523,224 kB total; `/data` is 934 GiB with about
+608 GiB available. The block by-name map includes `super`, `userdata`,
+`boot_a/b`, `init_boot_a/b`, `vendor_boot_a/b`, `dtbo_a/b`, `vbmeta_a/b`
+and `metadata`.
+
+`/proc/iomem` and `/sys/firmware/fdt` are permission-denied to the ADB shell,
+so this does not validate the inherited r101 8 GiB window at `0x8c0000000`
+or any persistent partition change. No phone data or partition was modified.
+
 ## Provenance
 
 The branch starts at `hannana-26/UniXNU-houji-ios27` `r101-a18`,
