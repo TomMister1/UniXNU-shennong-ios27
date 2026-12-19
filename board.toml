@@ -114,12 +114,16 @@ kernel_args = ["-v", "serial=3", "debug=0x14e", "kt_fixed_zones=120", "-no_slto_
   # Storage stage: source UFS root on userdata, UFS diagnostics, boot log in the last 32 MiB of userdata.
   # logfs record (2026-11-17): writes gated on the prepared XNULOG.BIN allocation (HoujiLogFsCore.h);
   # until logfs is backed up and rebuilt on the phone the open refuses and nothing is written there.
-  "native-source-storage=1", "native-ufs-root=1", "native-ufs-diagnostics=1", "sheng-log=1",
-  "houji-logfs=1", "houji-logfs-period=1",
+  # READ-ONLY PROBE: keep UFS reads for hardware diagnostics, but explicitly close every
+  # ShengUfs write window. NativeUfs.cpp parses each argument; an absent or zero value
+  # refuses store/logfs/log writes. Do not boot this on a data-bearing phone unless the
+  # payload.json arguments and the driver write gates are re-audited.
+  "native-source-storage=1", "native-ufs-root=1", "native-ufs-diagnostics=1", "sheng-log=0",
+  "houji-logfs=0", "houji-logfs-period=0",
   # P10 plan A (2026-11-23): the persistent Data store window (NativeUfs.cpp:1273; =2 opens writes,
   # =1 is a read-only window proof that an isBig disk must not use). data-reset=1 travels only on the
   # one-time provisioning boot (mk60b), never in board.toml.
-  "sheng-data-persist=2",
+  "sheng-data-persist=0",
   # r61 (2026-11-23, as sheng :61/:185/:243 and aston :137): disable watchdogd (no hardware watchdog
   # backend on this board) and the bring-up lite list (identityservicesd/locationd/CommCenter cycles,
   # obliteration, fairplayd, coreduetd, ...); BootWatchdogPolicy.c writes them into launchd's
