@@ -48,6 +48,15 @@ and `metadata`.
 so this does not validate the inherited r101 8 GiB window at `0x8c0000000`
 or any persistent partition change. No phone data or partition was modified.
 
+Further read-only service queries identify the active touchscreen as
+`synaptics_tcm_touch` at `/sys/devices/platform/synaptics_tcm.0`; the checked-in
+DTS describes a Synaptics controller with `synaptics_spi_shennong_01.img` and
+`S3910P` test-limit naming. This is the same Synaptics S3910/TCM family used by
+the inherited `package/TouchProbe.cpp`, but it does not by itself verify the
+GPIO wiring, IRQ, download mode, SPI mode, firmware or timing on this boot.
+Display service data reports 1440x3200, 521.768 x 521.694 dpi, and modes up to
+120 Hz. These are useful driver matching facts, not an iOS touch/display test.
+
 ## Provenance
 
 The branch starts at `hannana-26/UniXNU-houji-ios27` `r101-a18`,
