@@ -9,6 +9,22 @@ packaged, booted, or written to a phone. It must not be flashed. All hardware
 results and `porting.toml` areas inherited from this branch's base describe
 `houji`, not `shennong`.
 
+## Host-side checks completed on 2026-12-20
+
+- `unixnu defconfig shennong_ios27_defconfig -D <repo> --out <dir>` exits 0
+  on Windows using the sibling text-only UniXNU checkout, resolving the
+  iPhone17,2 profile, component graph and five patch series.
+- `unixnu status --json` exits 0 and resolves the branch as `shennong`.
+- `unixnu release --dry-run --check` fetches the pinned public feeds and
+  writes `unixnu.lock`, then stops at the first macOS-only dependency:
+  `compression_tool not found on PATH`. No kernel compile or prelink occurred.
+- `unixnu.lock` is force-added because the upstream template's `.gitignore`
+  otherwise hides the resolved public source pins.
+
+These are L0/L1 host checks only. Windows is not a supported build host for the
+kernel step; the absence of `compression_tool` is the first environmental
+blocker, not a shennong hardware result.
+
 ## Provenance
 
 The branch starts at `hannana-26/UniXNU-houji-ios27` `r101-a18`,
