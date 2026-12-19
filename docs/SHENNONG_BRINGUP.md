@@ -92,6 +92,32 @@ regression against that baseline, but it still is not an `allow_missing=false`
 qualified result. The shennong log differs in statistics (for example 17,151
 vs 17,137 resolved functions) and must be judged on its own evidence.
 
+### Private payload build (run 50529746025)
+
+The build mirror was made private and its workflow was changed to upload a
+short-lived, owner-only payload artifact instead of requiring an encryption
+secret. With `steps=kernel payload` and the repository's `seed/data.dbr`
+copied to the runner, run 50529746025 completed `success` on 2026-12-20.
+
+Local hashes of the downloaded artifact after extraction:
+
+- `kernel/kernel.macho`: 93,962,240 bytes, SHA-256
+  `96072d12bbd467008b54441ef3c1309882a75bd8425dd0a4b140a8bae79a2f08`.
+  Its `kernel.json` has the same 3 missing / 12 stubbed targets and
+  `loadable=false`, `runtime_qualified=false`, `allow_missing=true`.
+- `payload/payload.img`: 117,440,512 bytes, SHA-256
+  `0384a8fc4cd14c2956addd9a15084b66067ccfb419dd494a28d6465bff8dfd04`.
+- `payload/payload.json` reports `hardware_tested=false`; kernel arguments
+  include `native-source-storage=1`, `native-ufs-root=1`,
+  `native-ufs-diagnostics=1`, `sheng-log=1`, `houji-logfs=1`,
+  `houji-logfs-period=1`, `sheng-data-persist=2` and several offline
+  houji display/HID/touch flags.
+
+This is a real generated payload, but its boot path is wired to use and
+write the existing `userdata` layout. It is **not** eligible for `fastboot
+boot` on the data-bearing phone. Artifacts stay under the session workspace
+and the private GitHub repository; they are not committed to Git.
+
 ## Read-only phone check (2026-12-20, later round)
 
 An authorized ADB device is now visible. The running ColorOS port masks the
