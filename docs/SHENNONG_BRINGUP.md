@@ -80,6 +80,18 @@ hard link failure. They must not be confused with a working security service.
 The build stops at an L3 candidate artifact; neither run produced an image
 eligible for `fastboot boot` on a data-bearing phone.
 
+### Baseline comparison
+
+The successful pre-GPU-era houji reference at `hannana-26/UniXNU` run
+47511961900 (2026-12-05, `kernel.macho` SHA-256 `03cbf79e...`) provides an
+earlier build reference. The later houji r101 log artifact from run
+49523625958 is still available and its `prelink.log` also reports **3
+unresolved closure references and 12 stubbed functions** (94,044,160-byte
+candidate). Thus the same count on shennong is not a new shennong-specific
+regression against that baseline, but it still is not an `allow_missing=false`
+qualified result. The shennong log differs in statistics (for example 17,151
+vs 17,137 resolved functions) and must be judged on its own evidence.
+
 ## Read-only phone check (2026-12-20, later round)
 
 An authorized ADB device is now visible. The running ColorOS port masks the
