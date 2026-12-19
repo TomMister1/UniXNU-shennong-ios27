@@ -1,10 +1,10 @@
 schema_version = 2
 
 [board]
-name = "houji"
+name = "shennong"
 soc = "SM8650"
 soc_source = "sm8550"
-description = "Xiaomi 14 23127PN0CC (houji)"
+description = "Xiaomi 14 Pro 23116PN5BC (shennong) - source adaptation from houji r101-a18; unverified"
 # The device package (package/) is installed as kits/sheng, the name build-sheng-source-storage.py and build-arm-driver.py
 # search (as aston and shennong do). Board code keeps the sheng-* boot argument names.
 kit = "sheng"
@@ -25,7 +25,7 @@ lba_bytes = 4096
 windows = [{ name = "OS", component = "OS" }, { name = "SystemOS", component = "Cryptex1,SystemOS" }]
 
 [kernel]
-defconfig = "houji_ios27_defconfig"
+defconfig = "shennong_ios27_defconfig"
 archives = [
   # Before any storage step: component:ShengUfs runs build-sheng-source-storage.py without --policy-dir.
   "stage-aston-root-policies.py scripts/policies/ios-27.0.1-24A446",
@@ -50,18 +50,18 @@ config_fragments = ["arch:configs/common.config", "soc:configs/sm8550.config", "
 patch_series = ["arch:patches/xnu/series", "soc:patches/xnu-12377/series", "os:patches/xnu/series", "device:patches/xnu/series", "device:patches/xnu-12377/series"]
 
 [device_tree]
-source = "device:dts/houji.dts"
+source = "device:dts/shennong.dts"
 include_dirs = ["soc:dts"]
 
 [package]
-unixnu = "../UniXNU-official"
+unixnu = "../UniXNU-hannana"
 
 [package.defconfig]
-"ios-27.0.1-24A446" = "houji_ios27_defconfig"
+"ios-27.0.1-24A446" = "shennong_ios27_defconfig"
 
 [adt.product]
 [adt.product.string]
-model = "xiaomi,houji"
+model = "xiaomi,shennong"
 # r63 (as sheng/aston): the display pipeline reports sRGB; SpringBoard's gamut match needs it.
 artwork-display-gamut = "sRGB"
 [adt.product.u32]

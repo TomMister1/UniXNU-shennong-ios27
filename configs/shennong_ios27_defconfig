@@ -1,4 +1,5 @@
 # Stage 0 (iOS 27.0.1 bring-up): arm64e kernel, UEFI -> UniXNU -> payload -> DarwinBoot -> kernel entry.
+# Shennong source adaptation from UniXNU-houji-ios27 r101-a18; hardware behavior is unverified.
 # Storage branch: the source UFS root on Android userdata, as configs/aston_ios27_defconfig (UniXNU-aston ios27) without its
 # Adreno and display parts. Display and GPU stay off.
 CONFIG_XNU_BUILD_ARCHIVES=y

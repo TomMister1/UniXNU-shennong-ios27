@@ -1,0 +1,56 @@
+# Shennong source adaptation status
+
+Date: 2026-12-20
+
+## Status
+
+Source-only work in progress. This branch has **not** been built, prelinked,
+packaged, booted, or written to a phone. It must not be flashed. All hardware
+results and `porting.toml` areas inherited from this branch's base describe
+`houji`, not `shennong`.
+
+## Provenance
+
+The branch starts at `hannana-26/UniXNU-houji-ios27` `r101-a18`,
+`7f8ac7b51a38d9f828a8f271c4724c6e19532692` (2026-12-15). That tree uses the
+iPhone17,2 `ios-27.0.1-24A446` profile and documents houji reaching the iOS
+lock screen/desktop. It is a more useful starting point than repeating the
+shennong fork's blocked four-service iPhone17,1 prelink path. Its DTS itself
+states that it was copied from shennong and then changed for r101.
+
+## Changes in this draft
+
+- Renamed the board identity to `shennong` and the description to Xiaomi 14 Pro
+  `23116PN5BC`, explicitly marked unverified.
+- Renamed the defconfig and DTS to `shennong_ios27_defconfig` and
+  `shennong.dts`, and updated `board.toml` references and DT model.
+- Pointed the local `package.unixnu` path at the sibling `UniXNU-hannana`
+  checkout, which contains the required iOS 27 profile and build support.
+
+No hardware driver, address, firmware hash, root policy, or partition value has
+been validated for shennong in this change. The inherited board flags and
+package helpers still use `houji` names. The inherited `porting.toml` has not
+been rewritten and cannot be used as shennong acceptance evidence.
+
+## Unresolved before any candidate can be called shennong
+
+1. Validate the r101 DTS memory window (`0x8c0000000`, 8 GiB) and its relation
+   to `payload.adt.owned_memory_size = 0x200000000` against shennong firmware
+   evidence. The prior shennong fork deliberately used a measured 256 MiB
+   window at `0xa8000000`; do not assume the houji r74 window is valid here.
+2. Validate the inherited GIC `AAPL,phandle` addition on shennong.
+3. Reconcile inherited houji display, touch, backlight, UFS, PMIC and GPU
+   assumptions against shennong. The full shennong DTS from the older
+   `sleep1234/UniXNU-shennong` tree is a research input, not proof of correctness.
+4. Obtain a macOS runner with the pinned toolchain and perform the real arm64e
+   build/strict-prelink. Windows source checks cannot substitute for L3.
+5. Only after a verified candidate and recovery path: identity/lock/slot checks,
+   then a temporary `fastboot boot` with no persistent writes.
+
+## Data safety constraint
+
+The inherited design flashes an iOS root over Android `userdata`; its
+`first_lba` and `last_lba` are placeholders. That path is forbidden for the
+target phone because Android data must remain intact and Android must boot by
+default. A separate, validated partition design and full backup/rollback plan
+are prerequisites to any persistent installation.

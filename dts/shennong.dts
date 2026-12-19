@@ -1,5 +1,7 @@
-// DRAFT, NOT HOUJI-VERIFIED: copied from UniXNU-shennong (Xiaomi 14 Pro, same SM8650 pineapple SoC) only so the build tree resolves.
-// Replace with the DTB dumped from this unit (houji 23127PN0CC): memory map, reserved-memory, splash_region, touch, panel, wiring.
+// Shennong source baseline inherited from UniXNU-houji-ios27 r101-a18.
+// The r101 houji tree states this DTS was copied from UniXNU-shennong and
+// introduces an 8 GiB XNU window at 0x8c0000000 plus a GIC AAPL,phandle.
+// Those r101 changes still need shennong-specific firmware/hardware validation.
 /dts-v1/;
 
 / {
@@ -44642,4 +44644,3 @@ psci {
 		gh_watchdog = "/hypervisor/qcom,gh-watchdog";
 	};
 };
-
