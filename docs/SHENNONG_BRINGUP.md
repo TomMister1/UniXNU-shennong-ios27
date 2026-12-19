@@ -43,9 +43,42 @@ than the candidate image. This is therefore an L3 link/prelink milestone,
 not a qualified kernel or a flashable candidate.
 
 The raw run logs and the log artifact were downloaded under
-`work/logs/run-50525706913-*` in the session workspace. A follow-up run with
-additional diagnostic logging is used to print the exact unresolved/stubbed
-owners and targets; details are appended when available.
+`work/logs/run-50525706913-*` in the session workspace.
+
+### Diagnostic run (run 50527731510)
+
+The build mirror workflow was extended (in the separate build repository) to
+print the prelink report, then run again with the same device inputs. It also
+completed `success`, and reported candidate SHA-256
+`34c6685b7b4b5e4cb01cc0904c8f731c2cbf4d9bd0c1c45e9935549672f506eb`
+(93,962,240 bytes), `allow_missing=true`, `loadable=false`,
+`runtime_qualified=false`, `native_link_address=0xfffffff007004000`,
+`collection_slide=0x0`.
+
+Exact unresolved closure references:
+
+| Owner | Target | Sites |
+| --- | --- | ---: |
+| `com.apple.driver.AppleARMWatchdogTimer` | `0xfffffff007044478` | 1 |
+| `com.apple.iokit.IOHIDFamily` | `0xfffffff00b72fce8` | 1 |
+| `com.apple.security.sandbox` | `0xfffffff00b739538` | 1 |
+
+Exact stubbed targets (12):
+
+| Owner | Targets |
+| --- | --- |
+| `com.apple.driver.AppleARMPlatform` | `0xfffffff00ad3d814`, `0xfffffff00b2ab224` |
+| `com.apple.driver.ApplePMGR` | `0xfffffff00abff7fc`, `0xfffffff00abffae8` |
+| `com.apple.filesystems.apfs` | `0xfffffff00add41bc` |
+| `com.apple.iokit.IOCryptoAcceleratorFamily` | `0xfffffff00ad449d0` |
+| `com.apple.iokit.IOGPUFamily` | `0xfffffff00ac26044`, `0xfffffff00aca1d30` |
+| `com.apple.security.Image4` | `0xfffffff00b11beac`, `0xfffffff00b11bf24`, `0xfffffff00b11bf90`, `0xfffffff00b11bfb0` |
+
+The four Image4 targets are the same shennong-fork prelink gaps; they are
+now reached through the iPhone17,2 profile and recorded as stubs rather than a
+hard link failure. They must not be confused with a working security service.
+The build stops at an L3 candidate artifact; neither run produced an image
+eligible for `fastboot boot` on a data-bearing phone.
 
 ## Read-only phone check (2026-12-20, later round)
 
