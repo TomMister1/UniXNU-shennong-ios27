@@ -1,8 +1,9 @@
-# Shennong read-only diagnostic probe (not yet booted)
+# Shennong read-only diagnostic probe
 
 This branch is derived from `port/shennong-ios27-base`. It is intended only for
 an early diagnostic `fastboot boot` that must not write the phone's storage.
-It is not a dual-boot, iOS-root, or daily-use candidate.
+It was tested once via RAM-only `fastboot boot` on 2026-12-20; it is not a
+dual-boot, iOS-root, or daily-use candidate.
 
 ## Argument changes
 
@@ -13,8 +14,8 @@ Compared with the inherited houji boot arguments:
 - `houji-logfs=1` became `houji-logfs=0`; `houji-logfs-period=1` became `0`.
 
 The UFS read/diagnostic flags `native-source-storage=1`, `native-ufs-root=1`
-and `native-ufs-diagnostics=1` remain. They must be checked against the final
-`payload.json`; no boot is allowed until that check passes.
+and `native-ufs-diagnostics=1` remain. The final built `payload.json` was
+checked against these values before the test.
 
 ## Static write-path audit
 
@@ -59,8 +60,8 @@ Private macOS build run 50555327598 completed `success` for this branch with
 Artifacts are stored only under the session workspace
 `work/artifacts/shennong-probe-run50555327598/` and the private GitHub
 repository. This artifact is a read-only **diagnostic probe candidate**, not an
-iOS system or a data-preserving dual-boot payload. No boot image has been
-created for it and it has not been booted.
+iOS system or a data-preserving dual-boot payload. A probe boot image was
+later assembled from it and tested once via `fastboot boot`, as recorded below.
 
 ### Boot-image compatibility check
 
@@ -76,12 +77,14 @@ different package contract from this iOS27 probe:
 - the public iOS16 payload embeds an older kernel and GPU addon and is not the
   same boot contract as the iOS27 branch built here.
 
-The iOS27 working branch's boot images were built with a locally maintained
-UEFI image that is not in the public device repository. No matching public
-iOS27 UEFI/build was found in the inspected sources, so no boot.img was
-assembled and no third-party prebuilt firmware was run on the phone. A
-matching UEFI source/build or the owner's reviewable UEFI artifact is still
-required before any temporary boot.
+The iOS27 working branch's original boot images used a locally maintained
+UEFI image that is not in the public device repository. Instead, the public
+Kizashi3/uefi-houji source was adapted on fork branch `port/shennong-probe`
+(payload label `HOUJIPAY`, size `0x07000000`, CRC32 `0x879cc6ca`), compiled
+on a private macOS runner, and packed with a shennong DTB and the probe
+payload. The built UEFI FD SHA-256 is
+`9e41e11fc46a3103119b83e753f37f0d638c88f33f447132273ec64ee3398a89`.
+No third-party prebuilt boot image was run on the phone.
 
 The inherited board comments also fix the expected placement:
 `board.toml:85-88` says the firmware scans `0xA8000000..0xB8000000` for the
@@ -92,7 +95,34 @@ different Android v0 header (`ramdisk_addr=0x01000000`, `page_size=2048`), a
 `HOUJIXNU` FAT payload and separately loaded EFI files. Repacking our payload
 with that header would not satisfy this board's expected loader path.
 
-## Remaining gates before any temporary boot
+## Actual RAM-only boot observation (2026-12-20)
+
+After the user explicitly confirmed one `fastboot boot` attempt, the assembled
+probe image was tested without flashing:
+
+- Pre-check: ADB attestation `shennong` / `23116PN5BC`, Android
+  `sys.boot_completed=1`, slot `_b`, `ro.boot.flash.locked=0`, battery 100%.
+- File: `boot-shennong-readonly-probe.img`, 119,476,224 bytes, SHA-256
+  `a8be8902df884f411118978ad3c42ae2a5795ee53e0ee3891cd2a1e5406e5a06`.
+  Android v0 header: page 4096, `ramdisk_addr=0xA8000000`; ramdisk SHA-256
+  equals probe payload `e44e0b65...6d00`, RAM CRC32 `879cc6ca`.
+- Official platform-tools fastboot output: `Sending 'boot.img' (116676 KB)
+  OKAY`, `Booting OKAY`, exit success for the boot command.
+- The user visually reported a screen resembling the UniXNU/UEFI menu/text,
+  then the phone automatically returned to normal Android. No Apple logo,
+  XNU console, iOS lock screen or iOS UI was observed. This is evidence of
+  UEFI menu display only, not XNU handoff or iOS userland.
+- After return: official ADB shows `sys.boot_completed=1`, attestation
+  identity still shennong, slot `_b`, `/data` mounted with about 606 GiB
+  available. No `flash`, `erase`, slot switch, resize or format was issued.
+  Because the probe has `sheng-log=0`, `houji-logfs=0` and
+  `sheng-data-persist=0`, no persistent kernel log was collected.
+
+The cause of the automatic return is not yet determined. The inherited UEFI
+build remains houji-oriented, and the kernel still contains the unresolved
+stub set; this result must not be reported as a bootable or usable iOS.
+
+## Further gates before further temporary boots
 
 1. Build this branch on the private macOS runner and verify that produced
    `payload.json` kernel arguments contain the three zero-valued switches and
