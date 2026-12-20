@@ -62,6 +62,27 @@ repository. This artifact is a read-only **diagnostic probe candidate**, not an
 iOS system or a data-preserving dual-boot payload. No boot image has been
 created for it and it has not been booted.
 
+### Boot-image compatibility check
+
+The public houji m2v/iOS16 boot-image package was checked as a possible loader
+donor (public release asset `images.zip` for run 48939982225). It uses a
+different package contract from this iOS27 probe:
+
+- its payload FAT volume label is `HOUJIXNU`, while this UniXNU payload is
+  `HOUJIPAY`;
+- its payload contains `EFI/BOOT/BOOTAA64.EFI`, `Payloads/DarwinBoot.efi` and
+  an iOS16 `unixnu.toml`; this probe payload contains none of the first two
+  and uses the iOS27 boot configuration;
+- the public iOS16 payload embeds an older kernel and GPU addon and is not the
+  same boot contract as the iOS27 branch built here.
+
+The iOS27 working branch's boot images were built with a locally maintained
+UEFI image that is not in the public device repository. No matching public
+iOS27 UEFI/build was found in the inspected sources, so no boot.img was
+assembled and no third-party prebuilt firmware was run on the phone. A
+matching UEFI source/build or the owner's reviewable UEFI artifact is still
+required before any temporary boot.
+
 ## Remaining gates before any temporary boot
 
 1. Build this branch on the private macOS runner and verify that produced
