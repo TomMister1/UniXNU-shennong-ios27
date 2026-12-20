@@ -152,7 +152,7 @@ XNU handoff returns to Android. The UEFI must be adapted for shennong
 framebuffer/input (and its memory/power board code reviewed) before further
 meaningful interactive diagnostics.
 
-### Display-adapted candidate (not booted)
+### Display-adapted candidate and third RAM-only boot
 
 The public UEFI fork branch `port/shennong-probe-display` (commit `1790025`)
 changes the inherited houji geometry to the Android-reported shennong
@@ -168,13 +168,28 @@ Private macOS run 50561696654 built the display-adapted firmware (`SILICIUM_UEFI
 Run 50562101460 packed it with the timeout-wait payload and shennong DTB into
 `boot-shennong-readonly-probe-wait.img` (119,476,224 bytes, SHA-256
 `c4cdee9f5fc8f686c0452a54f27d7cd7a8d544620ab30a9c24b35e997c28e8d1`).
-This candidate has not been booted.
+After explicit user consent, a third RAM-only `fastboot boot` loaded this
+image: the transfer and Booting returned OKAY and no flash/erase/resize/slot
+switch was issued. The user reported that the text was now aligned and
+readable, but no selectable menu entries appeared; instead English error text
+was shown and the phone automatically rebooted to Android. The user could not
+read the exact error wording and did not see an Apple logo or XNU/iOS UI.
+After return, ADB again confirmed `sys.boot_completed=1`, shennong
+attestation, slot `_b`, unlocked, `/data` mounted with about 605 GiB
+available. `/sys/fs/pstore` is permission-denied, so no persistent error log
+was retrieved.
 
-Next gates before using it:
+This confirms the 1440x3200 geometry change fixed the text layout, but the
+public UEFI's UniXNU/DarwinBoot path still errors before presenting usable
+entries. Next gates:
 
-1. Ask the user again before the RAM-only `fastboot boot`; reconfirm identity,
-   unlocked/slot, battery and a physical power-button recovery plan.
-2. Check whether the menu is now readable and whether volume/power input can
-   select entries. No flash/erase/resize/slot-switch is allowed.
-3. If still wrong, adapt shennong's framebuffer/input and review memory/PMIC/GPU
-   paths rather than treating the houji UEFI as a shennong port.
+1. Build an error-pause diagnostic variant (no persistent writes) that keeps
+   the UEFI error text on screen long enough for the user to photograph/copy;
+   or update the public UEFI's UniXNU/DarwinBoot components to the iOS27
+   profile's expected contract after auditing their source.
+2. Ask the user again before any new RAM-only `fastboot boot`, reconfirm
+   identity/unlocked/slot/battery/recovery, and never flash/erase/resize/switch
+   slots during these probes.
+3. Button input, memory, PMIC/GPU power, framebuffer base/length and panel/DSI
+   still need shennong-specific evidence; do not treat the houji UEFI as a
+   complete shennong port.
