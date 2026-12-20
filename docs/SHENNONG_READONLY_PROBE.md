@@ -2,7 +2,7 @@
 
 This branch is derived from `port/shennong-ios27-base`. It is intended only for
 an early diagnostic `fastboot boot` that must not write the phone's storage.
-It was tested once via RAM-only `fastboot boot` on 2026-12-20; it is not a
+It was tested twice via RAM-only `fastboot boot` on 2026-12-20; it is not a
 dual-boot, iOS-root, or daily-use candidate.
 
 ## Argument changes
@@ -123,6 +123,34 @@ build remains houji-oriented, and the kernel still contains the unresolved
 stub set; this result must not be reported as a bootable or usable iOS.
 
 ## Further gates before further temporary boots
+
+### Timeout-wait variant and second RAM-only attempt
+
+After a first run showed the menu and auto-returned to Android, a second
+payload copy was made by changing only the FAT file content
+`EFI/UniXNU/unixnu.toml`: `timeout = 3` -> `timeout=-1 ` (same byte length,
+still valid TOML). Its SHA-256 is
+`e6d53a10b38883d60e0313cafd8fce93ec1662df60439b9797ad2656367a7484`
+and its CRC32 is `0xc3fc7988`. The UEFI fork branch
+`port/shennong-probe-wait` (commit `19c324c`) binds that CRC; a new UEFI build
+(run 50560599687) and boot.img assembly (run 50561035823) succeeded.
+The boot image is 119,476,224 bytes, SHA-256
+`0a65d43bb6f95c886f37676717fb8732c66ecb707a0390c8951d82c23ff377c8`.
+
+After explicit user consent to the second temporary boot, `fastboot boot`
+again returned OKAY for the transfer and boot commands. The user reported:
+the boot text/menu was visually misaligned and unreadable, they could not
+make a selection, and the phone then automatically booted back to Android.
+No Apple logo, XNU console or iOS UI was readable. The write switches were
+still zero; no logfs/store was enabled.
+
+After return, ADB again confirmed `sys.boot_completed=1`, attestation
+shennong, slot `_b`, unlocked, `/data` mounted with about 606 GiB available.
+No flash/erase/resize occurred. This observation points to a shennong vs
+houji UEFI display/input mismatch, and it did not establish why the default
+XNU handoff returns to Android. The UEFI must be adapted for shennong
+framebuffer/input (and its memory/power board code reviewed) before further
+meaningful interactive diagnostics.
 
 1. Build this branch on the private macOS runner and verify that produced
    `payload.json` kernel arguments contain the three zero-valued switches and
