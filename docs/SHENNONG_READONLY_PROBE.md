@@ -152,17 +152,29 @@ XNU handoff returns to Android. The UEFI must be adapted for shennong
 framebuffer/input (and its memory/power board code reviewed) before further
 meaningful interactive diagnostics.
 
-1. Build this branch on the private macOS runner and verify that produced
-   `payload.json` kernel arguments contain the three zero-valued switches and
-   no write-enabling duplicates.
-2. Produce a boot image with a UEFI/BootShim known to load this UniXNU payload;
-   the current private build produces only `payload.img`, not an Android boot
-   image.
-3. Reconfirm phone identity, `unlocked=yes`, `current-slot=b`, battery and a
-   physical power-button recovery plan. Use official platform-tools. Do not
-   run any `flash`, `erase`, slot switch, `format`, resize, or lock command.
-4. Only after those gates, ask the user before the RAM-only `fastboot boot`.
-   After the diagnostic result, return to Android and verify
-   `sys.boot_completed=1` and `/data` is mounted.
+### Display-adapted candidate (not booted)
 
-No temporary boot has been performed with this branch.
+The public UEFI fork branch `port/shennong-probe-display` (commit `1790025`)
+changes the inherited houji geometry to the Android-reported shennong
+resolution: SimpleFb PCD and PaintDxe bounds become 1440x3200, the early
+foreground marker is moved to that stride, the unused framebuffer pixel-count
+constant follows, and SMBIOS model strings identify Xiaomi 14 Pro /
+23116PN5BC / shennong. Framebuffer base/length, panel/DSI setup, button input,
+memory, PMIC and GPU power are still inherited from houji and not validated.
+
+Private macOS run 50561696654 built the display-adapted firmware (`SILICIUM_UEFI.fd`
+3,145,728 bytes, SHA-256
+`7de196856cc1359a85650c2a679cdf6a113d48a563a4e9d2dbad1ceaa7114504`).
+Run 50562101460 packed it with the timeout-wait payload and shennong DTB into
+`boot-shennong-readonly-probe-wait.img` (119,476,224 bytes, SHA-256
+`c4cdee9f5fc8f686c0452a54f27d7cd7a8d544620ab30a9c24b35e997c28e8d1`).
+This candidate has not been booted.
+
+Next gates before using it:
+
+1. Ask the user again before the RAM-only `fastboot boot`; reconfirm identity,
+   unlocked/slot, battery and a physical power-button recovery plan.
+2. Check whether the menu is now readable and whether volume/power input can
+   select entries. No flash/erase/resize/slot-switch is allowed.
+3. If still wrong, adapt shennong's framebuffer/input and review memory/PMIC/GPU
+   paths rather than treating the houji UEFI as a shennong port.
