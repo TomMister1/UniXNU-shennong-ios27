@@ -83,6 +83,15 @@ assembled and no third-party prebuilt firmware was run on the phone. A
 matching UEFI source/build or the owner's reviewable UEFI artifact is still
 required before any temporary boot.
 
+The inherited board comments also fix the expected placement:
+`board.toml:85-88` says the firmware scans `0xA8000000..0xB8000000` for the
+FAT boot sector via `UniXNURamDiskDxe` (an owner patch), and
+`board.toml:246-260` sets `ramdisk_offset=0x28000000` on `base=0x80000000`,
+so the payload is expected at `0xA8000000`. The public iOS16 boot.img has a
+different Android v0 header (`ramdisk_addr=0x01000000`, `page_size=2048`), a
+`HOUJIXNU` FAT payload and separately loaded EFI files. Repacking our payload
+with that header would not satisfy this board's expected loader path.
+
 ## Remaining gates before any temporary boot
 
 1. Build this branch on the private macOS runner and verify that produced
