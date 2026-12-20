@@ -39,6 +39,29 @@ normally written to a mounted iOS Data volume. With the existing Android
 `userdata` there is no valid `SHNGROOT` iOS root, so that launchd stage should
 not be reached; a real boot trace is still required to confirm that.
 
+## Built artifact verification (run 50555327598)
+
+Private macOS build run 50555327598 completed `success` for this branch with
+`steps=kernel payload`. The downloaded artifact was verified locally:
+
+- `payload/payload.img`: 117,440,512 bytes, SHA-256
+  `e44e0b65144bfc453f589c0e225f4de52414762776921e005412d3226adb6d00`.
+- `kernel/kernel.macho`: 93,962,240 bytes, SHA-256
+  `862a109e22848b484b78dd7834efa3cccdd5b959ba75cda190ef12b8f1b167bc`.
+- Parsed `payload.json` has exactly one occurrence of each switch:
+  `sheng-log=0`, `houji-logfs=0`, `houji-logfs-period=0`,
+  `sheng-data-persist=0`. It has no positive-value duplicate. UFS read flags
+  remain `native-source-storage=1`, `native-ufs-root=1`,
+  `native-ufs-diagnostics=1`.
+- `hardware_tested=false`; `kernel.json` still reports 3 missing closure
+  references / 12 stubbed targets, `loadable=false`, `runtime_qualified=false`.
+
+Artifacts are stored only under the session workspace
+`work/artifacts/shennong-probe-run50555327598/` and the private GitHub
+repository. This artifact is a read-only **diagnostic probe candidate**, not an
+iOS system or a data-preserving dual-boot payload. No boot image has been
+created for it and it has not been booted.
+
 ## Remaining gates before any temporary boot
 
 1. Build this branch on the private macOS runner and verify that produced
